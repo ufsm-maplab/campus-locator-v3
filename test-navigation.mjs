@@ -30,3 +30,16 @@ location.hash='#kind=room&floor=second&room=228';handlers.popstate({state:null})
 location.hash='#kind=room&floor=third&room=not-found';handlers.popstate({state:null});assert.equal(history.state.kind,'indoor');assert.equal(history.state.floor,'third');
 get('back').onclick();assert.equal(history.state.kind,'building');get('back').onclick();assert.equal(history.state.kind,'campus');
 console.log('Navigation integration passed: building entry, unified search, aliases across floors, room deep links, invalid link recovery, back navigation, and WebGL fallback.');
+
+for(const query of ['CT sala 334','CT 334','C.T. 334a','Centro de Tecnologia 334-A','Prédio 07 sala 334']){
+ search(query);
+ assert(get('results').children.length > 0, query);
+ get('results').children[0].onclick();
+ assert.equal(history.state.floor,'third',query);
+ assert.equal(history.state.room,'334',query);
+ get('back').onclick();
+ get('back').onclick();
+ get('back').onclick();
+}
+search('CCSH sala 334');
+assert.equal(get('results').children.length,0);

@@ -1,5 +1,5 @@
 import {findPlaces,displayName,canonicalCode} from './search.mjs';
-import {findRooms} from './room-search.mjs';
+import {findRooms, parseRoomQuery} from './room-search.mjs';
 import {IndoorView} from './indoor-view.js';
 import {campusMap} from './campus-map.js';
 import {decorate, icon} from './icons.js';
@@ -134,9 +134,18 @@ function apply(state){
 }
 function search(){
  const q=$('#query').value.trim();
- if(mode==='indoor')results=findRooms(indoor.floors,q).map(item=>({...item,type:'room'}));
- else if(q){const buildings=findPlaces(places,q).map(p=>({p,type:'building'}));const rooms=findRooms(indoor.floors,q).map(item=>({...item,type:'room'}));results=/^(sala|ambiente)\b/i.test(q)?rooms:[...buildings,...rooms];}
- else results=['07','30','47','74C','13'].flatMap(code=>places.filter(p=>p.building_code===code).map(p=>({p,type:'building'})));
+ const scope=parseRoomQuery(q,places);
+ const matchesIndoor=!scope.buildings.length||scope.buildings.some(
+  place=>canonicalCode(place.building_code)===canonicalCode(indoor.buildingCode));
+ const rooms=matchesIndoor?findRooms(indoor.floors,q,scope).map(item=>({...item,type:'room'})):[];
+ if(mode==='indoor'||scope.roomOnly)results=rooms;
+ else if(q){
+  const buildings=findPlaces(places,q).map(p=>({p,type:'building'}));
+  const exact=p=>canonicalCode(p.building_code)===canonicalCode(q);
+  const codeQuery=/^\d+[\s-]*[a-z]?$/i.test(q);
+  results=codeQuery?[...buildings.filter(({p})=>exact(p)),...rooms,...buildings.filter(({p})=>!exact(p))]:
+   [...buildings,...rooms];
+ } else results=['07','30','47','74C','13'].flatMap(code=>places.filter(p=>p.building_code===code).map(p=>({p,type:'building'})));
  const count=results.length;results=results.slice(0,60);
  $('#searchMeta').textContent=!count?'Nenhum resultado.':count>60?'Mostrando 60 resultados. Refine a busca.':'';$('#results').replaceChildren();
  for(const item of results){const isRoom=item.type==='room';const b=node('button');b.className='result';const code=node('span',isRoom?item.r.id:item.p.building_code);code.className='result-code';const text=node('span');text.className='result-text';text.append(node('span',isRoom?item.r.name:displayName(item.p.name)),node('small',isRoom?'07 · CT · '+item.f.title:'Prédio · Campus sede'));const arrow=node('span');arrow.className='result-arrow';arrow.innerHTML=icon('next');b.append(code,text,arrow);b.onclick=()=>isRoom?route({kind:'room',floor:item.f.id,room:item.r.id}):route({kind:'building',id:item.p.id});$('#results').append(b);}

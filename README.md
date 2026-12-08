@@ -40,3 +40,7 @@ node test-search.mjs
 node test-indoor.mjs
 node test-navigation.mjs
 ```
+
+## Busca por aliases
+
+`dist/search-aliases.mjs` reúne sinônimos do catálogo e aliases de unidades associados aos códigos dos seus prédios. Por exemplo, **CT 334a** encontra a sala 334 pelo alias 334-A, e **CCSH** ou **Centro de Ciências Sociais e Humanas** encontram os prédios associados à unidade. A busca por sala exige que o prédio tenha dados internos no mapa. Atualmente, as plantas cobrem o prédio 07.
